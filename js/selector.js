@@ -34,7 +34,8 @@ const KEY_SCROLL   = 'estrella_lizbeth_scroll';
 const KEY_LAST     = 'estrella_lizbeth_last_photo';
 const LIMITES = {
     impresion: CONFIG.limiteImpresion,
-    invitacion: CONFIG.limiteInvitacion
+    invitacion: CONFIG.limiteInvitacion,
+    ampliacion: 1
 };
 const COSTO_FOTO_ADICIONAL = CONFIG.costoFotoAdicional;
 
@@ -338,6 +339,7 @@ function getStats() {
         impresion: 0,
         invitacion: 0,
         descartada: 0,
+        ampliacion: 0,
         sinClasificar: photos.length
     };
 
@@ -345,6 +347,7 @@ function getStats() {
         if (selection.impresion) stats.impresion++;
         if (selection.invitacion) stats.invitacion++;
         if (selection.descartada) stats.descartada++;
+        if (selection.ampliacion) stats.ampliacion++;
     });
 
     stats.sinClasificar = photos.length - Object.keys(photoSelections).length;
@@ -359,6 +362,13 @@ function updateStats() {
         LIMITES.impresion ? `${stats.impresion}/${LIMITES.impresion}` : stats.impresion;
     document.getElementById('countInvitacion').textContent = stats.invitacion;
     document.getElementById('countDescartada').textContent = stats.descartada;
+    const cAmp = document.getElementById('countAmpliacion');
+    if (cAmp) cAmp.textContent = `${stats.ampliacion}/${LIMITES.ampliacion}`;
+    const ampCard = document.querySelector('.stat-card.ampliacion');
+    if (ampCard) {
+        ampCard.style.borderColor = stats.ampliacion > LIMITES.ampliacion ? '#ff9800' : '';
+        ampCard.style.backgroundColor = stats.ampliacion > LIMITES.ampliacion ? 'rgba(255, 152, 0, 0.1)' : '';
+    }
     document.getElementById('countSinClasificar').textContent = stats.sinClasificar;
 
     const fotosAdicionales = Math.max(0, stats.impresion - LIMITES.impresion);
@@ -406,7 +416,7 @@ function renderGallery() {
 
     photos.forEach((photo, index) => {
         const selection = photoSelections[index] || {};
-        const hasAny = selection.impresion || selection.invitacion || selection.descartada;
+        const hasAny = selection.impresion || selection.invitacion || selection.descartada || selection.ampliacion;
 
         const card = document.createElement('div');
         card.className = 'photo-card';
@@ -418,6 +428,7 @@ function renderGallery() {
             const categories = [];
             if (selection.impresion) categories.push('impresion');
             if (selection.invitacion) categories.push('invitacion');
+            if (selection.ampliacion) categories.push('ampliacion');
             if (categories.length > 1) card.classList.add('has-multiple');
             else if (categories.length === 1) card.classList.add(`has-${categories[0]}`);
         }
@@ -427,6 +438,7 @@ function renderGallery() {
             badgesHTML = '<div class="photo-badges">';
             if (selection.impresion) badgesHTML += '<span class="badge badge-impresion">📸 Impresión</span>';
             if (selection.invitacion) badgesHTML += '<span class="badge badge-invitacion">💌 Invitación</span>';
+            if (selection.ampliacion) badgesHTML += '<span class="badge badge-ampliacion">🖼️ Ampliación</span>';
             if (selection.descartada) badgesHTML += '<span class="badge badge-descartada">❌ Descartada</span>';
             badgesHTML += '</div>';
         }
@@ -507,7 +519,9 @@ function applyFilter() {
             case 'impresion': show = selection.impresion === true; break;
             case 'invitacion': show = selection.invitacion === true; break;
             case 'descartada': show = selection.descartada === true; break;
-            case 'sin-clasificar': show = !selection.impresion && !selection.invitacion && !selection.descartada; break;
+        case 'ampliacion': show = selection.ampliacion === true; break;
+            case 'ampliacion': show = selection.ampliacion === true; break;
+            case 'sin-clasificar': show = !selection.impresion && !selection.invitacion && !selection.descartada && !selection.ampliacion; break;
         }
         card.classList.toggle('hidden', !show);
     });
@@ -528,12 +542,14 @@ function updateFilterButtons() {
     const btnImpresion = document.getElementById('btnFilterImpresion');
     const btnInvitacion = document.getElementById('btnFilterInvitacion');
     const btnDescartada = document.getElementById('btnFilterDescartada');
+    const btnAmpliacion = document.getElementById('btnFilterAmpliacion');
     const btnSinClasificar = document.getElementById('btnFilterSinClasificar');
 
     if (btnAll) btnAll.textContent = `Todas (${photos.length})`;
     if (btnImpresion) btnImpresion.textContent = `Impresión (${stats.impresion})`;
     if (btnInvitacion) btnInvitacion.textContent = `Invitación (${stats.invitacion})`;
     if (btnDescartada) btnDescartada.textContent = `Descartadas (${stats.descartada})`;
+    if (btnAmpliacion) btnAmpliacion.textContent = `Ampliación (${stats.ampliacion})`;
     if (btnSinClasificar) btnSinClasificar.textContent = `Sin Clasificar (${stats.sinClasificar})`;
 }
 
@@ -596,7 +612,7 @@ function navigatePhoto(direction) {
    que se pasa de foto sin tocar nada. */
 function mismaSeleccion(a, b) {
     const A = a || {}, B = b || {};
-    return ['impresion', 'invitacion', 'descartada']
+    return ['impresion', 'invitacion', 'descartada', 'ampliacion']
         .every(c => !!A[c] === !!B[c]);
 }
 
@@ -638,7 +654,7 @@ function updateCard(index) {
     const card = document.querySelector(`.photo-card[data-index="${index}"]`);
     if (!card) return;
     const selection = photoSelections[index] || {};
-    const hasAny = selection.impresion || selection.invitacion || selection.descartada;
+    const hasAny = selection.impresion || selection.invitacion || selection.descartada || selection.ampliacion;
     card.className = 'photo-card';
     if (selection.descartada) {
         card.classList.add('has-descartada');
@@ -646,6 +662,7 @@ function updateCard(index) {
         const cats = [];
         if (selection.impresion) cats.push('impresion');
         if (selection.invitacion) cats.push('invitacion');
+        if (selection.ampliacion) cats.push('ampliacion');
         if (cats.length > 1) card.classList.add('has-multiple');
         else if (cats.length === 1) card.classList.add(`has-${cats[0]}`);
     }
@@ -656,6 +673,7 @@ function updateCard(index) {
         badges.className = 'photo-badges';
         if (selection.impresion) badges.innerHTML += '<span class="badge badge-impresion">📸 Impresión</span>';
         if (selection.invitacion) badges.innerHTML += '<span class="badge badge-invitacion">💌 Invitación</span>';
+        if (selection.ampliacion) badges.innerHTML += '<span class="badge badge-ampliacion">🖼️ Ampliación</span>';
         if (selection.descartada) badges.innerHTML += '<span class="badge badge-descartada">❌ Descartada</span>';
         card.appendChild(badges);
     }
@@ -665,7 +683,8 @@ function updateCard(index) {
         case 'impresion': show = selection.impresion === true; break;
         case 'invitacion': show = selection.invitacion === true; break;
         case 'descartada': show = selection.descartada === true; break;
-        case 'sin-clasificar': show = !selection.impresion && !selection.invitacion && !selection.descartada; break;
+        case 'ampliacion': show = selection.ampliacion === true; break;
+        case 'sin-clasificar': show = !selection.impresion && !selection.invitacion && !selection.descartada && !selection.ampliacion; break;
     }
     card.classList.toggle('hidden', !show);
 }
@@ -703,6 +722,7 @@ function generateTextSummary() {
     summary += `   Total de fotos disponibles: ${photos.length}\n`;
     summary += `   📸 Para impresión: ${stats.impresion}/${LIMITES.impresion} ${stats.impresion === LIMITES.impresion ? '✓' : stats.impresion > LIMITES.impresion ? '⚠️ ADICIONALES' : ''}\n`;
     summary += `   💌 Para invitación: ${stats.invitacion}\n`;
+    summary += `   🖼️ Ampliación 16x20: ${stats.ampliacion ? fotosConAmpliacion().join(', ') : 'sin elegir'}\n`;
     summary += `   ❌ Descartadas: ${stats.descartada}\n`;
     summary += `   ⭕ Sin clasificar: ${stats.sinClasificar}\n\n`;
 
@@ -715,6 +735,12 @@ function generateTextSummary() {
 
     summary += `\n📅 Generado el: ${new Date().toLocaleString('es-MX')}\n`;
     return summary;
+}
+
+function fotosConAmpliacion() {
+    return Object.keys(photoSelections)
+        .filter(k => photoSelections[k] && photoSelections[k].ampliacion)
+        .map(k => `Foto ${Number(k) + 1}`);
 }
 
 function copyToClipboard() {
@@ -759,6 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnFilterImpresion')?.addEventListener('click', () => setFilter('impresion'));
     document.getElementById('btnFilterInvitacion')?.addEventListener('click', () => setFilter('invitacion'));
     document.getElementById('btnFilterDescartada')?.addEventListener('click', () => setFilter('descartada'));
+    document.getElementById('btnFilterAmpliacion')?.addEventListener('click', () => setFilter('ampliacion'));
     document.getElementById('btnFilterSinClasificar')?.addEventListener('click', () => setFilter('sin-clasificar'));
 
     document.getElementById('btnExport')?.addEventListener('click', () => {
@@ -779,7 +806,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnSaveSelection')?.addEventListener('click', saveModalSelection);
 
     document.querySelectorAll('.option-btn').forEach(btn => {
-        btn.addEventListener('click', () => btn.classList.toggle('selected'));
+        btn.addEventListener('click', () => {
+            btn.classList.toggle('selected');
+            if (btn.dataset.category === 'ampliacion' && btn.classList.contains('selected')) {
+                const otras = fotosConAmpliacion().filter(n => n !== `Foto ${currentPhotoIndex + 1}`);
+                if (otras.length >= LIMITES.ampliacion) showToast(`Tu paquete incluye 1 ampliación (ya elegiste ${otras.join(', ')})`, 'error');
+            }
+        });
     });
 
     const photoModal = document.getElementById('photoModal');

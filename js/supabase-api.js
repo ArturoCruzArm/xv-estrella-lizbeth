@@ -42,9 +42,9 @@ const HEADERS  = {
 };
 
 const CODE_VERSION = 6;
-const CATS         = ['impresion', 'invitacion', 'descartada'];
+const CATS         = ['impresion', 'invitacion', 'descartada', 'ampliacion'];
 const CLOCK_KEY    = 'estrella_lizbeth_relojes_v1';
-const SELECT_COLS  = 'foto_index,datos,impresion,invitacion,descartada,session_id';
+const SELECT_COLS  = 'foto_index,datos,impresion,invitacion,descartada,ampliacion,session_id';
 
 /* ── Sesión ───────────────────────────────────────────────── */
 function getSessionId() {
@@ -111,8 +111,10 @@ function metaDe(row) {
    (filas viejas, code_version 1) se reconstruye de las columnas. */
 function filaASeleccion(row) {
     const base = (row.datos && Object.keys(row.datos).length)
-        ? row.datos
+        ? Object.assign({}, row.datos)
         : { impresion: row.impresion, invitacion: row.invitacion, descartada: row.descartada };
+    // La ampliación puede venir sólo en la columna (marcada desde el admin).
+    if (base.ampliacion === undefined) base.ampliacion = row.ampliacion;
     return normalizar(base);
 }
 
@@ -166,6 +168,7 @@ function armarFila(eid, idx, sel, clock, borrada, filename) {
         impresion:    datos.impresion,
         invitacion:   datos.invitacion,
         descartada:   datos.descartada,
+        ampliacion:   datos.ampliacion,
         datos:        datos,
         code_version: CODE_VERSION
     };
